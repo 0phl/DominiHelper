@@ -1,17 +1,25 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { ArrowLeft, Send, X } from 'lucide-react';
+import { Send, X } from 'lucide-react';
+import { addMessage, createChatSession, getMessagesForSession } from '../lib/db';
+import { ChatHistory } from './ChatHistory';
+import { HamburgerIcon } from './ui/hamburger-icon';
+
 type Message = {
   id: number;
   text: string;
   sender: 'user' | 'bot';
   timestamp: Date;
+  sessionId: string;
 };
-const initialMessages: Message[] = [{
+
+const getInitialMessage = (sessionId: string): Message => ({
   id: 1,
-  text: "Hello! I'm DominiHelper, your AI assistant for St. Dominic College of Asia. How can I help you today?",
+  text: "Hello! I'm Nico, your AI assistant for St. Dominic College of Asia. How can I help you today?",
   sender: 'bot',
-  timestamp: new Date()
-}];
+  timestamp: new Date(),
+  sessionId
+});
+
 // Hardcoded responses based on keywords
 const responses: {
   [key: string]: string;
@@ -31,56 +39,137 @@ const responses: {
   'thank you': "You're welcome! Is there anything else I can help you with today?",
   bye: 'Goodbye! Feel free to chat again whenever you need assistance.'
 };
+
 // Default response if no keyword matches
 const defaultResponse = "I don't have specific information on that topic yet. For detailed information, please check the college website or contact the appropriate department.";
+
 export const ChatbotUI = ({
   onClose
 }: {
   onClose: () => void;
 }) => {
-  const [messages, setMessages] = useState<Message[]>(initialMessages);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [currentSessionId, setCurrentSessionId] = useState<string>('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({
       behavior: 'smooth'
     });
   };
+
+  useEffect(() => {
+    const initializeChat = async () => {
+      // Create a temporary session ID for this chat (don't save to database yet)
+      const sessionId = `temp_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      setCurrentSessionId(sessionId);
+      
+      // Set initial message with session ID (don't save to database yet)
+      const initialMessage = getInitialMessage(sessionId);
+      setMessages([initialMessage]);
+    };
+    initializeChat();
+  }, []);
+
   useEffect(() => {
     scrollToBottom();
   }, [messages, isTyping]);
+
   useEffect(() => {
     // Focus the input when the chat opens
     inputRef.current?.focus();
-  }, []);
-  const handleSendMessage = () => {
-    if (inputValue.trim() === '') return;
-    // Add user message
-    const userMessage: Message = {
-      id: messages.length + 1,
-      text: inputValue,
-      sender: 'user',
-      timestamp: new Date()
+    
+    // Set initial sidebar state based on screen size
+    const handleResize = () => {
+      const isMobile = window.innerWidth < 768; // md breakpoint
+      if (!isMobile) {
+        // Auto-open on desktop
+        setShowHistory(true);
+      }
+      // On mobile, keep it closed by default (already false)
     };
-    setMessages(prev => [...prev, userMessage]);
+    
+    // Set initial state
+    handleResize();
+    
+    // Listen for resize events
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const handleSendMessage = async () => {
+    if (inputValue.trim() === '' || !currentSessionId) return;
+
+    // If this is the first user message, create the session and save initial bot message
+    if (messages.length === 1 && currentSessionId.startsWith('temp_')) {
+      // Generate a smart title based on the user's first message
+      const chatTitle = generateChatTitle(inputValue);
+      const realSessionId = await createChatSession(chatTitle);
+      setCurrentSessionId(realSessionId);
+      
+      // Save the initial bot message with the real session ID
+      await addMessage({
+        text: messages[0].text,
+        sender: messages[0].sender,
+        timestamp: messages[0].timestamp,
+        sessionId: realSessionId
+      });
+      
+      // Update the current session ID for the user message
+      const userMessage: Omit<Message, 'id'> = {
+        text: inputValue,
+        sender: 'user',
+        timestamp: new Date(),
+        sessionId: realSessionId
+      };
+      await addMessage(userMessage);
+      
+      // Update local messages with real session ID
+      setMessages(prev => prev.map(msg => ({ ...msg, sessionId: realSessionId })));
+      const newUserMessage = { ...userMessage, id: Date.now() };
+      setMessages(prev => [...prev, newUserMessage]);
+    } else {
+      // Normal message handling for existing sessions
+      const userMessage: Omit<Message, 'id'> = {
+        text: inputValue,
+        sender: 'user',
+        timestamp: new Date(),
+        sessionId: currentSessionId
+      };
+      await addMessage(userMessage);
+      
+      // Update local messages
+      const newUserMessage = { ...userMessage, id: Date.now() };
+      setMessages(prev => [...prev, newUserMessage]);
+    }
+    
     setInputValue('');
+
     // Show typing indicator
     setIsTyping(true);
+
     // Generate bot response with a small delay to simulate thinking
-    setTimeout(() => {
+    setTimeout(async () => {
       const botResponse = generateResponse(inputValue);
-      const botMessage: Message = {
-        id: messages.length + 2,
+      const botMessage: Omit<Message, 'id'> = {
         text: botResponse,
         sender: 'bot',
-        timestamp: new Date()
+        timestamp: new Date(),
+        sessionId: currentSessionId
       };
+      await addMessage(botMessage);
+      
+      // Update local messages
+      const newBotMessage = { ...botMessage, id: Date.now() + 1 };
+      setMessages(prev => [...prev, newBotMessage]);
       setIsTyping(false);
-      setMessages(prev => [...prev, botMessage]);
     }, 1500); // Longer delay to show typing animation
   };
+
   const generateResponse = (userInput: string): string => {
     const input = userInput.toLowerCase();
     // Check if any keywords match
@@ -92,101 +181,219 @@ export const ChatbotUI = ({
     // If no specific keywords match, return default response
     return defaultResponse;
   };
+
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
       handleSendMessage();
     }
   };
+
   const formatTime = (date: Date): string => {
-    return date.toLocaleTimeString([], {
+    return new Date(date).toLocaleTimeString([], {
       hour: '2-digit',
       minute: '2-digit'
     });
   };
-  return <div className="flex flex-col h-screen w-full bg-gray-50">
-      {/* Chat header */}
-      <div className="bg-[#800000] text-white px-4 py-3 flex items-center justify-between shadow-md">
-        <div className="flex items-center">
-          <button onClick={onClose} className="mr-3 p-1 hover:bg-[#600000] rounded-full transition-colors">
-            <ArrowLeft size={18} />
-          </button>
-          <div className="flex items-center">
-            <img
-              src="/assets/images/DominiHelperLogo.svg"
-              alt="DominiHelper Logo"
-              className="w-8 h-8 rounded-full bg-white mr-2 object-contain border border-gray-200"
-            />
-            <img
-              src="/assets/images/DominiHelper.svg"
-              alt="DominiHelper Text Logo"
-              className="h-8 w-auto object-contain"
-            />
-          </div>
-        </div>
-        <button onClick={onClose} className="p-1 hover:bg-[#600000] rounded-full transition-colors">
-          <X size={18} />
-        </button>
+
+  const generateChatTitle = (firstUserMessage: string): string => {
+    const message = firstUserMessage.toLowerCase().trim();
+    
+    // Generate title based on keywords in the message
+    if (message.includes('exam') || message.includes('test')) {
+      return 'Exam Information';
+    } else if (message.includes('enrollment') || message.includes('enroll')) {
+      return 'Enrollment Help';
+    } else if (message.includes('tuition') || message.includes('payment') || message.includes('fee')) {
+      return 'Tuition & Payments';
+    } else if (message.includes('schedule') || message.includes('class')) {
+      return 'Class Schedule';
+    } else if (message.includes('library')) {
+      return 'Library Information';
+    } else if (message.includes('campus') || message.includes('location') || message.includes('building')) {
+      return 'Campus Information';
+    } else if (message.includes('professor') || message.includes('teacher') || message.includes('faculty')) {
+      return 'Faculty Information';
+    } else if (message.includes('deadline') || message.includes('assignment')) {
+      return 'Assignment Help';
+    } else if (message.includes('hello') || message.includes('hi') || message.includes('help')) {
+      return 'General Inquiry';
+    } else {
+      // Use first few words of the message as title
+      const words = firstUserMessage.split(' ').slice(0, 4).join(' ');
+      return words.length > 30 ? words.substring(0, 30) + '...' : words;
+    }
+  };
+
+  const handleNewChat = async () => {
+    // Create a temporary session ID for the new chat (don't save to database yet)
+    const sessionId = `temp_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    setCurrentSessionId(sessionId);
+    
+    // Set initial message with session ID (don't save to database yet)
+    const initialMessage = getInitialMessage(sessionId);
+    setMessages([initialMessage]);
+  };
+
+  const handleSelectSession = async (sessionId: string) => {
+    if (sessionId === currentSessionId) return;
+    
+    setCurrentSessionId(sessionId);
+    const sessionMessages = await getMessagesForSession(sessionId);
+    setMessages(sessionMessages);
+  };
+
+  const handleSessionDeleted = async (deletedSessionId: string) => {
+    if (deletedSessionId === currentSessionId) {
+      // If current session was deleted, create a new one
+      await handleNewChat();
+    }
+  };
+
+  // Check if there's actual conversation (more than just the initial bot message)
+  const hasConversation = messages.length > 1;
+
+  return (
+    <div className="flex h-screen relative">
+      {/* Mobile overlay for chat history */}
+      {showHistory && (
+        <div className="md:hidden fixed inset-0 bg-black bg-opacity-50 z-40" onClick={() => setShowHistory(false)} />
+      )}
+      
+      {/* Chat History Panel */}
+      <div className={`
+        transition-all duration-300 ease-in-out z-[60] md:z-auto
+        ${showHistory
+          ? 'w-full md:w-64 fixed md:relative inset-y-0 left-0'
+          : 'w-0 md:w-0 -translate-x-full md:-translate-x-64 pointer-events-none'
+        }
+        flex-shrink-0 md:flex-shrink-0 overflow-hidden
+      `}>
+        <ChatHistory
+          onSelectSession={handleSelectSession}
+          currentSessionId={currentSessionId}
+          onSessionDeleted={handleSessionDeleted}
+          onClose={() => setShowHistory(false)}
+        />
       </div>
-      {/* Chat messages */}
-      <div className="flex-1 overflow-y-auto p-4 bg-gray-50">
-        <div className="max-w-4xl mx-auto">
-          {messages.map(message => <div key={message.id} className={`mb-4 flex ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
-              {message.sender === 'bot' && (
-                <img
-                  src="/assets/images/DominiHelperLogo.svg"
-                  alt="DominiHelper Logo"
-                  className="w-8 h-8 rounded-full bg-white mr-2 object-contain border border-gray-200"
-                />
-              )}
-              <div className={`rounded-lg p-3 max-w-[80%] ${message.sender === 'user' ? 'bg-[#800000]/10 rounded-tr-none' : 'bg-white border border-gray-200 rounded-tl-none'}`}>
-                <p className="text-sm md:text-base">{message.text}</p>
-                <p className="text-xs text-gray-500 mt-1 text-right">
-                  {formatTime(message.timestamp)}
-                </p>
-              </div>
-              {message.sender === 'user' && (
-                <div className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center flex-shrink-0 ml-2 overflow-hidden">
-                  {/* User profile SVG icon */}
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6 text-gray-600">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 7.5a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 19.5a7.5 7.5 0 1115 0v.75a.75.75 0 01-.75.75h-13.5a.75.75 0 01-.75-.75v-.75z" />
-                  </svg>
-                </div>
-              )}
-            </div>)}
-          {/* Typing indicator */}
-          {isTyping && <div className="mb-4 flex justify-start">
+      
+      {/* Main Chat Area */}
+      <div className="flex flex-col h-screen w-full bg-gray-50">
+        {/* Chat header */}
+        <div className="bg-[#800000] text-white px-3 md:px-4 py-3 flex items-center justify-between shadow-md">
+          <div className="flex items-center min-w-0 flex-1">
+            <HamburgerIcon
+              isOpen={showHistory}
+              onClick={() => setShowHistory(!showHistory)}
+              className="mr-2 md:mr-3 flex-shrink-0"
+            />
+            <div className="flex items-center min-w-0">
               <img
-                src="/assets/images/DominiHelperLogo.svg"
-                alt="DominiHelper Logo"
-                className="w-8 h-8 rounded-full bg-white mr-2 object-contain border border-gray-200"
+                src="/assets/images/DominiHelper.svg"
+                alt="DominiHelper Text Logo"
+                className="h-6 md:h-8 w-auto object-contain"
               />
-              <div className="rounded-lg p-3 max-w-[80%] bg-white border border-gray-200 rounded-tl-none">
-                <div className="flex space-x-1 items-center h-5">
-                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{
-                animationDelay: '0ms'
-              }}></div>
-                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{
-                animationDelay: '300ms'
-              }}></div>
-                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{
-                animationDelay: '600ms'
-              }}></div>
-                </div>
-              </div>
-            </div>}
-          <div ref={messagesEndRef} />
-        </div>
-      </div>
-      {/* Chat input */}
-      <div className="p-4 border-t border-gray-200 bg-white">
-        <div className="max-w-4xl mx-auto">
-          <div className="flex items-center">
-            <input ref={inputRef} type="text" value={inputValue} onChange={e => setInputValue(e.target.value)} onKeyPress={handleKeyPress} placeholder="Type your message..." className="flex-1 p-3 border border-gray-300 rounded-l-md focus:outline-none focus:border-[#800000]" disabled={isTyping} />
-            <button onClick={handleSendMessage} disabled={inputValue.trim() === '' || isTyping} className={`p-3 rounded-r-md ${inputValue.trim() === '' || isTyping ? 'bg-gray-300 text-gray-500' : 'bg-[#800000] text-white hover:bg-[#600000]'} transition-colors`}>
-              <Send size={20} />
+            </div>
+          </div>
+          <div className="flex items-center flex-shrink-0">
+            <button
+              onClick={handleNewChat}
+              disabled={!hasConversation}
+              className={`mr-2 md:mr-3 px-2 md:px-3 py-1 text-xs md:text-sm rounded-md transition-colors ${
+                hasConversation
+                  ? 'bg-[#600000] hover:bg-[#500000] text-white'
+                  : 'bg-gray-400 text-gray-600 cursor-not-allowed'
+              }`}
+              title={hasConversation ? 'Start a new chat' : 'Start a conversation first'}
+            >
+              <span className="hidden sm:inline">New Chat</span>
+              <span className="sm:hidden">New</span>
+            </button>
+            <button onClick={onClose} className="p-1 hover:bg-[#600000] rounded-full transition-colors">
+              <X size={16} className="md:size-[18px]" />
             </button>
           </div>
         </div>
+
+        {/* Chat messages */}
+        <div className="flex-1 overflow-y-auto p-2 md:p-4 bg-gray-50">
+          <div className="max-w-4xl mx-auto">
+            {messages.map(message => (
+              <div key={message.id} className={`mb-3 md:mb-4 flex ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
+                {message.sender === 'bot' && (
+                  <img
+                    src="/assets/images/nico.png"
+                    alt="DominiHelper Logo"
+                    className="w-6 h-6 md:w-8 md:h-8 rounded-full bg-white mr-2 object-contain border border-gray-200 flex-shrink-0"
+                  />
+                )}
+                <div className={`rounded-lg p-3 max-w-[85%] md:max-w-[80%] ${message.sender === 'user' ? 'bg-[#800000]/10 rounded-tr-none' : 'bg-white border border-gray-200 rounded-tl-none'}`}>
+                  <p className="text-sm md:text-base leading-relaxed">{message.text}</p>
+                  <p className="text-xs text-gray-500 mt-1 text-right">
+                    {formatTime(message.timestamp)}
+                  </p>
+                </div>
+                {message.sender === 'user' && (
+                  <div className="w-6 h-6 md:w-8 md:h-8 rounded-full bg-gray-300 flex items-center justify-center flex-shrink-0 ml-2 overflow-hidden">
+                    {/* User profile SVG icon */}
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 md:w-6 md:h-6 text-gray-600">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 7.5a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 19.5a7.5 7.5 0 1115 0v.75a.75.75 0 01-.75.75h-13.5a.75.75 0 01-.75-.75v-.75z" />
+                    </svg>
+                  </div>
+                )}
+              </div>
+            ))}
+            {/* Typing indicator */}
+            {isTyping && (
+              <div className="mb-3 md:mb-4 flex justify-start">
+                <img
+                  src="/assets/images/nico.png"
+                  alt="DominiHelper Logo"
+                  className="w-6 h-6 md:w-8 md:h-8 rounded-full bg-white mr-2 object-contain border border-gray-200 flex-shrink-0"
+                />
+                <div className="rounded-lg p-3 max-w-[85%] md:max-w-[80%] bg-white border border-gray-200 rounded-tl-none">
+                  <div className="flex space-x-1 items-center h-5">
+                    <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{
+                      animationDelay: '0ms'
+                    }}></div>
+                    <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{
+                      animationDelay: '300ms'
+                    }}></div>
+                    <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{
+                      animationDelay: '600ms'
+                    }}></div>
+                  </div>
+                </div>
+              </div>
+            )}
+            <div ref={messagesEndRef} />
+          </div>
+        </div>
+
+        {/* Chat input */}
+        <div className="p-3 md:p-4 border-t border-gray-200 bg-white">
+          <div className="max-w-4xl mx-auto">
+            <div className="flex items-center">
+              <input
+                ref={inputRef}
+                type="text"
+                value={inputValue}
+                onChange={e => setInputValue(e.target.value)}
+                onKeyPress={handleKeyPress}
+                placeholder="Type your message..."
+                className="flex-1 p-2 md:p-3 text-sm md:text-base border border-gray-300 rounded-l-md focus:outline-none focus:border-[#800000] focus:ring-1 focus:ring-[#800000]"
+                disabled={isTyping}
+              />
+              <button
+                onClick={handleSendMessage}
+                disabled={inputValue.trim() === '' || isTyping}
+                className={`p-2 md:p-3 rounded-r-md ${inputValue.trim() === '' || isTyping ? 'bg-gray-300 text-gray-500' : 'bg-[#800000] text-white hover:bg-[#600000]'} transition-colors`}
+              >
+                <Send size={18} className="md:size-[20px]" />
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>;
+    </div>
+  );
 };

@@ -59,9 +59,8 @@ export const Hero = ({
           duration: 0.8,
           delay: 0.4
         }} className="text-lg md:text-xl text-gray-600 max-w-3xl mb-8">
-            Get instant answers, homework help, and campus updates with our AI
-            chatbot designed specifically for St. Dominic College of Asia
-            students.
+            Get instant answers, homework help, and campus information with our AI
+            chatbot.
           </motion.p>
           <motion.div initial={{
           opacity: 0,
@@ -107,13 +106,13 @@ export const Hero = ({
               <div className="bg-white h-[calc(100%-2rem)] rounded-b-lg p-2 sm:p-4 flex flex-col">
                 <div className="flex items-start mb-2 sm:mb-4">
                   <img
-                    src="/assets/images/DominiHelperLogo.svg"
+                    src="/assets/images/nico.png"
                     alt="DominiHelper Logo"
                     className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-white object-contain border border-gray-200 flex-shrink-0"
                   />
                   <div className="ml-2 sm:ml-3 bg-gray-100 p-2 sm:p-3 rounded-lg rounded-tl-none max-w-[80%]">
                     <p className="text-xs sm:text-sm">
-                      Hello! I'm DominiHelper, your AI assistant for St. Dominic
+                      Hello! I'm Nico, your AI assistant for St. Dominic
                       College of Asia. How can I help you today?
                     </p>
                   </div>
@@ -133,7 +132,7 @@ export const Hero = ({
                 </div>
                 <div className="flex items-start mb-2 sm:mb-4">
                   <img
-                    src="/assets/images/DominiHelperLogo.svg"
+                    src="/assets/images/nico.png"
                     alt="DominiHelper Logo"
                     className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-white object-contain border border-gray-200 flex-shrink-0"
                   />

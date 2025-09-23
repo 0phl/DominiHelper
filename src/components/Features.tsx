@@ -8,13 +8,15 @@ export const Features = () => {
     icon: <Clock className="w-6 h-6" />
   }, {
     title: 'Exam Tips',
-    description: 'Receive study guides, practice questions, and exam strategies tailored to your courses and learning style.',
+    description: 'Struggling with a tough assignment? Our AI can help you brainstorm ideas, find resources, and even check your grammar.',
     icon: <BookCheck className="w-6 h-6" />
-  }, {
-    title: 'Campus Updates',
-    description: 'Stay informed about important deadlines, events, and announcements happening around St. Dominic College.',
+  },
+  {
+    title: 'Campus Guide',
+    description: 'Your go-to resource for school-related information. Find answers to your questions about campus life, academic policies, and more.',
     icon: <Bell className="w-6 h-6" />
-  }, {
+  },
+  {
     title: 'Personalized Study Plans',
     description: 'Get customized study schedules and resources based on your courses, learning preferences, and goals.',
     icon: <BookOpen className="w-6 h-6" />

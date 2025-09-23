@@ -14,7 +14,7 @@ export const Testimonials = () => {
     role: 'Business Administration Student',
     avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=987&q=80'
   }, {
-    quote: 'The campus updates feature keeps me informed about everything happening at St. Dominic. I never miss important deadlines now!',
+    quote: 'The campus guide feature helps me find information about St. Dominic easily. I can quickly get information about school rules and processes!',
     author: 'Angela Cruz',
     role: 'Computer Science Student',
     avatar: 'https://images.unsplash.com/photo-1607746882042-944635dfe10e?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80'

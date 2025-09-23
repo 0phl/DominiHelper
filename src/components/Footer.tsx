@@ -9,9 +9,9 @@ export const Footer = () => {
               DominiHelper
             </h3>
             <p className="text-gray-400 mb-4 max-w-md">
-              Your AI academic assistant designed specifically for St. Dominic
-              College of Asia students. Get homework help, campus updates, and
-              study resources 24/7.
+          DominiHelper is an AI-powered chatbot designed to assist St. Dominic
+          College of Asia students. Get homework help, campus information, and
+          answers to your questions in an instant.
             </p>
             <div className="flex space-x-4">
               <a href="#" className="text-gray-400 hover:text-white transition-colors">
