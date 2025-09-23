@@ -4,35 +4,29 @@ import { motion, AnimatePresence, PanInfo } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 export const Testimonials = () => {
   const testimonials = [{
-    quote: 'DominiHelper helped me prepare for my exams and improved my grades significantly. The 24/7 availability is a game-changer!',
-    author: 'Maria Santos',
-    role: 'Nursing Student',
-    avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1061&q=80'
+    quote: 'Sobrang helpful ng DominiHelper sa studies ko! Napaka-convenient ng 24/7 availability, nakakakuha ako ng answers anytime.',
+    author: 'Ronan D.',
+    role: 'Information Technology Student'
   }, {
-    quote: 'As a working student, I needed flexible support for my studies. DominiHelper has been my academic lifeline this semester.',
-    author: 'Juan Reyes',
-    role: 'Business Administration Student',
-    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=987&q=80'
+    quote: 'As a working student, grabe yung convenience ng DominiHelper. Hindi na ako mahihirapan mag-balance ng work and studies.',
+    author: 'Zhawn M.',
+    role: 'Information Technology Student'
   }, {
-    quote: 'The campus guide feature helps me find information about St. Dominic easily. I can quickly get information about school rules and processes!',
-    author: 'Angela Cruz',
-    role: 'Computer Science Student',
-    avatar: 'https://images.unsplash.com/photo-1607746882042-944635dfe10e?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80'
+    quote: 'Ang campus guide feature sobrang useful! Madali lang makakuha ng info about school rules and processes. Super convenient!',
+    author: 'Zachi T.',
+    role: 'Information Technology Student'
   }, {
-    quote: 'DominiHelper made research so much easier! I can get quick answers to complex questions about my thesis topic.',
-    author: 'Carlos Mendoza',
-    role: 'Psychology Student',
-    avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80'
+    quote: 'DominiHelper made research so much easier! Nakakakuha ako ng quick answers sa complex questions about my thesis. Ang galing!',
+    author: 'John Rey G.',
+    role: 'Information Technology Student'
   }, {
-    quote: 'The personalized study plans helped me balance my coursework effectively. My GPA improved from 2.8 to 3.6!',
-    author: 'Lisa Chen',
-    role: 'Engineering Student',
-    avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80'
+    quote: 'Yung personalized study plans nakakatulong talaga sa pag-balance ng coursework. My GPA improved from 2.8 to 3.6! Amazing!',
+    author: 'Joseph M.',
+    role: 'Information Technology Student'
   }, {
-    quote: 'I love how DominiHelper connects me with study groups and collaborative projects. Learning became more social!',
-    author: 'Miguel Rodriguez',
-    role: 'Education Student',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=987&q=80'
+    quote: 'Love ko yung way na nakakaconnect ako sa study groups through DominiHelper. Learning became more fun and social!',
+    author: 'Francesca S.',
+    role: 'Information Technology Student'
   }];
   const [currentIndex, setCurrentIndex] = useState(0);
   const [mobileIndex, setMobileIndex] = useState(0);
@@ -123,8 +117,10 @@ export const Testimonials = () => {
                       </p>
                     </div>
                     <div className="mt-4 flex items-center">
-                      <div className="w-10 h-10 rounded-full overflow-hidden mr-3">
-                        <img src={testimonial.avatar} alt={testimonial.author} className="w-full h-full object-cover" />
+                      <div className="w-10 h-10 rounded-full bg-[#800000] flex items-center justify-center mr-3">
+                        <span className="text-white font-bold text-lg">
+                          {testimonial.author.charAt(0)}
+                        </span>
                       </div>
                       <div>
                         <p className="font-medium text-sm">{testimonial.author}</p>
@@ -191,8 +187,10 @@ export const Testimonials = () => {
                 &ldquo;{testimonials[mobileIndex].quote}&rdquo;
               </p>
               <div className="flex items-center">
-                <div className="w-10 h-10 rounded-full overflow-hidden mr-3">
-                  <img src={testimonials[mobileIndex].avatar} alt={testimonials[mobileIndex].author} className="w-full h-full object-cover" />
+                <div className="w-10 h-10 rounded-full bg-[#800000] flex items-center justify-center mr-3">
+                  <span className="text-white font-bold text-lg">
+                    {testimonials[mobileIndex].author.charAt(0)}
+                  </span>
                 </div>
                 <div>
                   <p className="font-medium">
