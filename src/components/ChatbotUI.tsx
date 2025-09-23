@@ -54,7 +54,8 @@ export const ChatbotUI = ({
   const [showHistory, setShowHistory] = useState(false);
   const [currentSessionId, setCurrentSessionId] = useState<string>('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const maxChars = 1000;
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({
@@ -82,7 +83,7 @@ export const ChatbotUI = ({
   useEffect(() => {
     // Focus the input when the chat opens
     inputRef.current?.focus();
-    
+
     // Set initial sidebar state based on screen size
     const handleResize = () => {
       const isMobile = window.innerWidth < 768; // md breakpoint
@@ -100,6 +101,17 @@ export const ChatbotUI = ({
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+
+  // Auto-resize textarea up to a reasonable height
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    const maxHeight = 160; // ~8 lines depending on font
+    el.style.height = 'auto';
+    const newHeight = Math.min(el.scrollHeight, maxHeight);
+    el.style.height = `${newHeight}px`;
+    el.style.overflowY = el.scrollHeight > maxHeight ? 'auto' : 'hidden';
+  }, [inputValue]);
 
   const handleSendMessage = async () => {
     if (inputValue.trim() === '' || !currentSessionId) return;
@@ -182,8 +194,9 @@ export const ChatbotUI = ({
     return defaultResponse;
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
       handleSendMessage();
     }
   };
@@ -315,7 +328,7 @@ export const ChatbotUI = ({
         </div>
 
         {/* Chat messages */}
-        <div className="flex-1 overflow-y-auto p-2 md:p-4 bg-gray-50">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden p-2 md:p-4 bg-gray-50">
           <div className="max-w-4xl mx-auto">
             {messages.map(message => (
               <div key={message.id} className={`mb-3 md:mb-4 flex ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
@@ -327,7 +340,7 @@ export const ChatbotUI = ({
                   />
                 )}
                 <div className={`rounded-lg p-3 max-w-[85%] md:max-w-[80%] ${message.sender === 'user' ? 'bg-[#800000]/10 rounded-tr-none' : 'bg-white border border-gray-200 rounded-tl-none'}`}>
-                  <p className="text-sm md:text-base leading-relaxed">{message.text}</p>
+                  <p className="text-sm md:text-base leading-relaxed whitespace-pre-wrap break-words break-all">{message.text}</p>
                   <p className="text-xs text-gray-500 mt-1 text-right">
                     {formatTime(message.timestamp)}
                   </p>
@@ -372,21 +385,28 @@ export const ChatbotUI = ({
         {/* Chat input */}
         <div className="p-3 md:p-4 border-t border-gray-200 bg-white">
           <div className="max-w-4xl mx-auto">
-            <div className="flex items-center">
-              <input
-                ref={inputRef}
-                type="text"
-                value={inputValue}
-                onChange={e => setInputValue(e.target.value)}
-                onKeyPress={handleKeyPress}
-                placeholder="Type your message..."
-                className="flex-1 p-2 md:p-3 text-sm md:text-base border border-gray-300 rounded-l-md focus:outline-none focus:border-[#800000] focus:ring-1 focus:ring-[#800000]"
-                disabled={isTyping}
-              />
+            <div className="flex items-end gap-2">
+              <div className="flex-1">
+                <textarea
+                  ref={inputRef}
+                  value={inputValue}
+                  onChange={e => {
+                    const next = e.target.value.slice(0, maxChars);
+                    setInputValue(next);
+                  }}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Type your message..."
+                  rows={1}
+                  className="w-full resize-none p-2 md:p-3 text-sm md:text-base border border-gray-300 rounded-md focus:outline-none focus:border-[#800000] focus:ring-1 focus:ring-[#800000]"
+                  disabled={isTyping}
+                />
+                <div className="mt-1 text-xs text-gray-500 text-right">{`${inputValue.length}/${maxChars}`}</div>
+              </div>
               <button
                 onClick={handleSendMessage}
                 disabled={inputValue.trim() === '' || isTyping}
-                className={`p-2 md:p-3 rounded-r-md ${inputValue.trim() === '' || isTyping ? 'bg-gray-300 text-gray-500' : 'bg-[#800000] text-white hover:bg-[#600000]'} transition-colors`}
+                className={`self-stretch px-3 md:px-4 py-2 md:py-3 rounded-md ${inputValue.trim() === '' || isTyping ? 'bg-gray-300 text-gray-500' : 'bg-[#800000] text-white hover:bg-[#600000]'} transition-colors`}
+                title={isTyping ? 'Wait for the bot to finish typing' : 'Send message (Enter)'}
               >
                 <Send size={18} className="md:size-[20px]" />
               </button>

@@ -75,7 +75,12 @@ export const Hero = ({
             <button onClick={onChatOpen} className="bg-[#800000] hover:bg-[#600000] text-white font-medium px-6 py-2 sm:px-8 sm:py-3 text-sm sm:text-base rounded-md transition-all transform hover:scale-105 shadow-lg hover:shadow-xl">
               Get Started
             </button>
-            <button className="bg-gray-100 hover:bg-gray-200 text-gray-800 font-medium px-6 py-2 sm:px-8 sm:py-3 text-sm sm:text-base rounded-md transition-all">
+            <button 
+              onClick={() => {
+                document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="bg-gray-100 hover:bg-gray-200 text-gray-800 font-medium px-6 py-2 sm:px-8 sm:py-3 text-sm sm:text-base rounded-md transition-all"
+            >
               Learn More
             </button>
           </motion.div>

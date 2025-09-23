@@ -33,13 +33,10 @@ export const CTA = ({
               DominiHelper to improve their grades, stay organized, and make the
               most of their college experience.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <div className="flex justify-center">
               <AnimatedButton className="w-full sm:w-auto" onClick={onChatOpen}>
                 Get Started Now
               </AnimatedButton>
-              <button className="px-6 py-3 bg-white/10 text-white rounded-md hover:bg-white/20 transition-colors w-full sm:w-auto">
-                Schedule a Demo
-              </button>
             </div>
             <p className="mt-6 text-white/80 text-sm">
               No registration required. Start chatting instantly.
